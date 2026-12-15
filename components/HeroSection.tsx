@@ -51,9 +51,9 @@ export default function HeroSection() {
     >
       {/* FULL-SCREEN MEDIA LAYER */}
       <div className="relative order-2 h-[65vh] w-full overflow-hidden lg:order-none lg:absolute lg:inset-0 lg:h-full">
-        {/* 1. INSTANT AMBIENT BLURRED BACKDROP (Zero extra video download) */}
+        {/* 1. INSTANT AMBIENT BLURRED BACKDROP */}
         <Image
-          src="/media/1000822409.jpg"
+          src="/media/hero-poster.jpg"
           alt=""
           fill
           priority
@@ -68,11 +68,11 @@ export default function HeroSection() {
           className="pointer-events-none absolute inset-0 bg-[#FFFDF9]/20"
         />
 
-        {/* 2. FOREGROUND CRISP VIDEO WITH INSTANT POSTER FALLBACK */}
+        {/* 2. FOREGROUND CRISP VIDEO WITH INSTANT HERO POSTER */}
         <div className="relative z-10 h-full w-full overflow-hidden bg-[#1F1A17] drop-shadow-[0_24px_60px_rgba(31,26,23,0.28)] lg:absolute lg:top-[10%] lg:bottom-[10%] lg:left-[27.3%] lg:right-[4%] lg:h-auto lg:w-auto lg:rounded-r-[14px]">
           {/* Instant Poster Image visible until video first frame renders */}
           <Image
-            src="/media/1000822409.jpg"
+            src="/media/hero-poster.jpg"
             alt="M's Skin ...jipende signature botanical body butter"
             fill
             priority
@@ -85,7 +85,7 @@ export default function HeroSection() {
           <video
             ref={fgVideoRef}
             src="/media/1000822407_2.mp4"
-            poster="/media/1000822409.jpg"
+            poster="/media/hero-poster.jpg"
             preload="auto"
             autoPlay
             loop
