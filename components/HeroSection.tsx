@@ -1,67 +1,65 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Droplets } from "lucide-react";
 
 export default function HeroSection() {
   const fgVideoRef = useRef<HTMLVideoElement | null>(null);
-  const bgVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     const fg = fgVideoRef.current;
-    const bg = bgVideoRef.current;
-    if (!fg || !bg) return;
+    if (!fg) return;
 
     const PLAYBACK_SPEED = 0.7;
     fg.playbackRate = PLAYBACK_SPEED;
-    bg.playbackRate = PLAYBACK_SPEED;
 
-    const syncPlayback = () => {
-      if (fg.playbackRate !== PLAYBACK_SPEED) fg.playbackRate = PLAYBACK_SPEED;
-      if (bg.playbackRate !== PLAYBACK_SPEED) bg.playbackRate = PLAYBACK_SPEED;
-
-      if (Math.abs(bg.currentTime - fg.currentTime) > 0.15) {
-        bg.currentTime = fg.currentTime;
+    const enforceSpeed = () => {
+      if (fg.playbackRate !== PLAYBACK_SPEED) {
+        fg.playbackRate = PLAYBACK_SPEED;
       }
-      if (fg.paused && !bg.paused) bg.pause();
-      if (!fg.paused && bg.paused) bg.play().catch(() => {});
     };
 
-    const handleSeeked = () => {
-      bg.currentTime = fg.currentTime;
+    const handleReady = () => {
+      enforceSpeed();
+      setVideoReady(true);
+      fg.play().catch(() => {});
     };
 
-    fg.addEventListener("loadedmetadata", syncPlayback);
-    fg.addEventListener("timeupdate", syncPlayback);
-    fg.addEventListener("play", syncPlayback);
-    fg.addEventListener("pause", syncPlayback);
-    fg.addEventListener("seeked", handleSeeked);
+    // If cached and already ready on mount
+    if (fg.readyState >= 2) {
+      handleReady();
+    }
+
+    fg.addEventListener("loadeddata", handleReady);
+    fg.addEventListener("canplay", handleReady);
+    fg.addEventListener("play", enforceSpeed);
 
     return () => {
-      fg.removeEventListener("loadedmetadata", syncPlayback);
-      fg.removeEventListener("timeupdate", syncPlayback);
-      fg.removeEventListener("play", syncPlayback);
-      fg.removeEventListener("pause", syncPlayback);
-      fg.removeEventListener("seeked", handleSeeked);
+      fg.removeEventListener("loadeddata", handleReady);
+      fg.removeEventListener("canplay", handleReady);
+      fg.removeEventListener("play", enforceSpeed);
     };
   }, []);
 
   return (
-    <section className="relative flex min-h-screen w-screen flex-col overflow-hidden bg-[#FAF4EA] lg:h-screen lg:block">
-      {/* FULL-SCREEN VIDEO LAYER */}
+    <section
+      id="home"
+      className="relative flex min-h-screen w-screen flex-col overflow-hidden bg-[#FAF4EA] lg:h-screen lg:block"
+    >
+      {/* FULL-SCREEN MEDIA LAYER */}
       <div className="relative order-2 h-[65vh] w-full overflow-hidden lg:order-none lg:absolute lg:inset-0 lg:h-full">
-        {/* 1. AMBIENT BLURRED BACKGROUND VIDEO */}
-        <video
-          ref={bgVideoRef}
-          src="/media/1000822407_2.mp4"
-          autoPlay
-          loop
-          muted
-          playsInline
+        {/* 1. INSTANT AMBIENT BLURRED BACKDROP (Zero extra video download) */}
+        <Image
+          src="/media/1000822409.jpg"
+          alt=""
+          fill
+          priority
+          unoptimized
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-95 saturate-110"
+          className="pointer-events-none scale-110 object-cover blur-2xl brightness-95 saturate-110"
         />
 
         {/* Subtle warm ivory tint */}
@@ -70,11 +68,25 @@ export default function HeroSection() {
           className="pointer-events-none absolute inset-0 bg-[#FFFDF9]/20"
         />
 
-        {/* 2. FOREGROUND CRISP VIDEO: Starts flush where sidebar ends (left-[27.3%]) and ends at right-[4%] */}
-        <div className="relative z-10 h-full w-full overflow-hidden drop-shadow-[0_24px_60px_rgba(31,26,23,0.28)] lg:absolute lg:top-[10%] lg:bottom-[10%] lg:left-[27.3%] lg:right-[4%] lg:h-auto lg:w-auto lg:rounded-r-[14px]">
+        {/* 2. FOREGROUND CRISP VIDEO WITH INSTANT POSTER FALLBACK */}
+        <div className="relative z-10 h-full w-full overflow-hidden bg-[#1F1A17] drop-shadow-[0_24px_60px_rgba(31,26,23,0.28)] lg:absolute lg:top-[10%] lg:bottom-[10%] lg:left-[27.3%] lg:right-[4%] lg:h-auto lg:w-auto lg:rounded-r-[14px]">
+          {/* Instant Poster Image visible until video first frame renders */}
+          <Image
+            src="/media/1000822409.jpg"
+            alt="M's Skin ...jipende signature botanical body butter"
+            fill
+            priority
+            unoptimized
+            className={`object-cover transition-opacity duration-500 ${
+              videoReady ? "opacity-0 pointer-events-none" : "opacity-100"
+            }`}
+          />
+
           <video
             ref={fgVideoRef}
             src="/media/1000822407_2.mp4"
+            poster="/media/1000822409.jpg"
+            preload="auto"
             autoPlay
             loop
             muted
@@ -94,7 +106,6 @@ export default function HeroSection() {
 
         {/* Top/Center Enlarged Bouncing Logo, Tagline & Navigation */}
         <div className="relative z-10 flex flex-col items-center text-center">
-          {/* Enlarged Bouncing Logo */}
           <div className="animate-luxury-bounce hover:[animation-play-state:paused] relative h-48 w-56 sm:h-52 sm:w-60 lg:h-48 lg:w-56 xl:h-52 xl:w-64">
             <Image
               src="/media/logo.png"
@@ -110,16 +121,15 @@ export default function HeroSection() {
             Nourish your glow, every day.
           </p>
 
-          {/* Clickable Vertical Navigation */}
           <nav
-            aria-label="Primary Navigation"
+            aria-label="Sidebar Navigation"
             className="mt-2.5 flex flex-wrap justify-center gap-3 text-[10px] font-medium uppercase tracking-[0.22em] text-[#2A221D]/85 lg:flex-col lg:gap-1.5"
           >
             {[
-              { label: "The Butters", href: "#collections" },
-              { label: "Ingredients", href: "#ingredients" },
-              { label: "Our Ritual", href: "#story" },
-              { label: "Order Now", href: "#contact" },
+              { label: "Home", href: "#home" },
+              { label: "Our Collection", href: "#collections" },
+              { label: "About", href: "#story" },
+              { label: "Contact", href: "#contact" },
             ].map((item) => (
               <Link
                 key={item.href}
